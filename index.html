@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Expense & Budget Visualizer</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- ===== HEADER ===== -->
+  <header class="header">
+    <div class="header__inner">
+      <div class="header__logo">
+        <span class="header__icon">💰</span>
+        <span class="header__title">BudgetViz</span>
+      </div>
+      <div class="header__actions">
+        <!-- View switcher -->
+        <div class="view-tabs">
+          <button class="view-tab active" data-view="dashboard">Dashboard</button>
+          <button class="view-tab" data-view="monthly">Monthly</button>
+        </div>
+        <!-- Dark/light mode toggle -->
+        <button class="theme-toggle" id="themeToggle" title="Toggle theme">
+          <span class="theme-toggle__icon">🌙</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== MAIN ===== -->
+  <main class="main">
+
+    <!-- ===== DASHBOARD VIEW ===== -->
+    <section class="view active" id="view-dashboard">
+
+      <!-- Summary Cards -->
+      <div class="summary-cards">
+        <div class="card card--income">
+          <p class="card__label">Total Income</p>
+          <p class="card__amount" id="totalIncome">$0.00</p>
+        </div>
+        <div class="card card--expense">
+          <p class="card__label">Total Expenses</p>
+          <p class="card__amount" id="totalExpenses">$0.00</p>
+        </div>
+        <div class="card card--balance">
+          <p class="card__label">Balance</p>
+          <p class="card__amount" id="totalBalance">$0.00</p>
+        </div>
+      </div>
+
+      <!-- Budget Limit Banner -->
+      <div class="limit-banner hidden" id="limitBanner">
+        ⚠️ You've exceeded your monthly spending limit of <strong id="limitBannerAmount"></strong>!
+      </div>
+
+      <!-- Main Grid -->
+      <div class="grid">
+
+        <!-- Left Column: Add Transaction + Categories -->
+        <div class="grid__col grid__col--left">
+
+          <!-- Add Transaction Form -->
+          <div class="panel">
+            <h2 class="panel__title">Add Transaction</h2>
+            <form id="transactionForm" novalidate>
+              <div class="form-group">
+                <label for="txDescription">Description</label>
+                <input type="text" id="txDescription" placeholder="e.g. Salary, Groceries…" autocomplete="off" required />
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="txAmount">Amount ($)</label>
+                  <input type="number" id="txAmount" placeholder="0.00" min="0.01" step="0.01" required />
+                </div>
+                <div class="form-group">
+                  <label for="txType">Type</label>
+                  <select id="txType">
+                    <option value="expense">Expense</option>
+                    <option value="income">Income</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="txCategory">Category</label>
+                  <select id="txCategory"></select>
+                </div>
+                <div class="form-group">
+                  <label for="txDate">Date</label>
+                  <input type="date" id="txDate" required />
+                </div>
+              </div>
+              <button type="submit" class="btn btn--primary btn--full">+ Add Transaction</button>
+            </form>
+          </div>
+
+          <!-- Budget Limit -->
+          <div class="panel">
+            <h2 class="panel__title">Monthly Spending Limit</h2>
+            <div class="form-row">
+              <div class="form-group" style="flex:1">
+                <label for="budgetLimit">Limit ($)</label>
+                <input type="number" id="budgetLimit" placeholder="e.g. 2000" min="1" step="1" />
+              </div>
+              <div class="form-group" style="align-self:flex-end">
+                <button class="btn btn--secondary" id="saveLimitBtn">Save</button>
+              </div>
+            </div>
+            <div class="progress-wrap" id="progressWrap" style="display:none">
+              <div class="progress-bar-track">
+                <div class="progress-bar-fill" id="progressBarFill"></div>
+              </div>
+              <p class="progress-label" id="progressLabel"></p>
+            </div>
+          </div>
+
+          <!-- Manage Categories -->
+          <div class="panel">
+            <h2 class="panel__title">Manage Categories</h2>
+            <div class="form-row">
+              <div class="form-group" style="flex:1">
+                <label for="newCategoryInput">New Category</label>
+                <input type="text" id="newCategoryInput" placeholder="e.g. Gym, Travel…" autocomplete="off" />
+              </div>
+              <div class="form-group" style="align-self:flex-end">
+                <button class="btn btn--secondary" id="addCategoryBtn">Add</button>
+              </div>
+            </div>
+            <ul class="category-list" id="categoryList"></ul>
+          </div>
+
+        </div>
+
+        <!-- Right Column: Chart + Transaction List -->
+        <div class="grid__col grid__col--right">
+
+          <!-- Pie Chart -->
+          <div class="panel">
+            <h2 class="panel__title">Spending by Category</h2>
+            <div class="chart-container">
+              <canvas id="pieChart"></canvas>
+              <p class="chart-empty" id="pieEmpty">No expense data yet.</p>
+            </div>
+            <ul class="legend" id="pieLegend"></ul>
+          </div>
+
+          <!-- Transaction List -->
+          <div class="panel">
+            <div class="panel__header">
+              <h2 class="panel__title">Transactions</h2>
+              <div class="tx-filter">
+                <select id="filterType">
+                  <option value="all">All</option>
+                  <option value="income">Income</option>
+                  <option value="expense">Expense</option>
+                </select>
+                <select id="filterCategory">
+                  <option value="all">All Categories</option>
+                </select>
+              </div>
+            </div>
+            <ul class="tx-list" id="txList">
+              <li class="tx-empty" id="txEmpty">No transactions yet. Add one above!</li>
+            </ul>
+            <button class="btn btn--danger btn--sm" id="clearAllBtn" style="display:none">🗑 Clear All</button>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== MONTHLY SUMMARY VIEW ===== -->
+    <section class="view" id="view-monthly">
+      <div class="monthly-controls">
+        <button class="btn btn--secondary btn--icon" id="prevMonth">&#8249;</button>
+        <h2 class="monthly-title" id="monthlyTitle">Month Year</h2>
+        <button class="btn btn--secondary btn--icon" id="nextMonth">&#8250;</button>
+      </div>
+
+      <div class="summary-cards" id="monthlySummaryCards">
+        <div class="card card--income">
+          <p class="card__label">Income</p>
+          <p class="card__amount" id="mIncome">$0.00</p>
+        </div>
+        <div class="card card--expense">
+          <p class="card__label">Expenses</p>
+          <p class="card__amount" id="mExpenses">$0.00</p>
+        </div>
+        <div class="card card--balance">
+          <p class="card__label">Net</p>
+          <p class="card__amount" id="mBalance">$0.00</p>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="grid__col grid__col--left">
+          <div class="panel">
+            <h2 class="panel__title">Category Breakdown</h2>
+            <ul class="monthly-breakdown" id="monthlyBreakdown">
+              <li class="tx-empty">No data for this month.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="grid__col grid__col--right">
+          <div class="panel">
+            <h2 class="panel__title">Expense Distribution</h2>
+            <div class="chart-container">
+              <canvas id="monthlyPieChart"></canvas>
+              <p class="chart-empty" id="monthlyPieEmpty">No expense data for this month.</p>
+            </div>
+            <ul class="legend" id="monthlyPieLegend"></ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Monthly Bar Chart -->
+      <div class="panel" style="margin-top:1.5rem">
+        <h2 class="panel__title">Daily Spending This Month</h2>
+        <div class="chart-container chart-container--bar">
+          <canvas id="barChart"></canvas>
+          <p class="chart-empty" id="barEmpty">No expense data for this month.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===== TOAST ===== -->
+  <div class="toast" id="toast"></div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
